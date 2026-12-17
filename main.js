@@ -26,10 +26,17 @@ let maze;
 export let map = [];
 const enemies = [];
 function populateLevel() {
-  maze = generateMaze(columns, rows, Math.random, Math.min(5, 2 + Math.floor((level - 1) / 5)));
+  // Curva de dificuldade (pedido de Ivan, 17/12/2026): poucos inimigos e
+  // fantasminhas bem devagar no começo; quantidade e velocidade sobem aos
+  // poucos conforme as fases avançam. Jogador = 3.2 de velocidade.
+  // Fase 1: 2 inimigos a ~0,42-0,44 (13-14% do jogador).
+  // Fase 25: 8 inimigos a ~1,02-1,13 (32-35% do jogador).
+  const enemyCount = Math.min(8, 2 + Math.floor((level - 1) / 3));
+  const enemyBaseSpeed = 0.42 + 0.025 * (level - 1);
+  maze = generateMaze(columns, rows, Math.random, enemyCount);
   map.splice(0, map.length, ...maze.map);
   enemies.splice(0, enemies.length, ...maze.enemySpawns.map((p, i) =>
-    new Enemy(p.x * tileSize + 16, p.y * tileSize + 16, tileSize, 0.72 + Math.min(level, 12) * 0.045 + i * 0.035)));
+    new Enemy(p.x * tileSize + 16, p.y * tileSize + 16, tileSize, enemyBaseSpeed + i * 0.015)));
   resetHazards(map, maze.start, level);
 }
 populateLevel();
@@ -262,5 +269,5 @@ function init() {
   requestAnimationFrame(gameLoop);
 }
 
-window.BOOMEX = { player };
+window.BOOMEX = { player, enemies, get level() { return level; } };
 init();
