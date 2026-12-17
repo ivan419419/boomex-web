@@ -65,8 +65,20 @@ function checkPlayerEnemyCollision() {
   }
 }
 
+// Visual arcade clássico: temas claros e coloridos que mudam a cada 5 fases.
+const THEMES = [
+  { floorA:'#a8e063', floorB:'#8fd14f', speck:'#6db33f', wall:'#90a4ae', wallTop:'#cfd8dc', wallEdge:'#546e7a', crate:'#ffb74d', crateEdge:'#8d5a13', decor:'#ff5da2' },
+  { floorA:'#ffe0a3', floorB:'#ffd27d', speck:'#e0aa4e', wall:'#b08968', wallTop:'#e6ccb2', wallEdge:'#7f5539', crate:'#ef8354', crateEdge:'#8d3b13', decor:'#2ec4b6' },
+  { floorA:'#ffd6ec', floorB:'#ffb3dd', speck:'#f78fb3', wall:'#b388ff', wallTop:'#e1bee7', wallEdge:'#6a4c93', crate:'#ffd93b', crateEdge:'#9c7a00', decor:'#ff5da2' },
+  { floorA:'#b3e5fc', floorB:'#81d4fa', speck:'#4fc3f7', wall:'#4db6ac', wallTop:'#b2dfdb', wallEdge:'#00695c', crate:'#ffb74d', crateEdge:'#8d5a13', decor:'#ff7043' },
+  { floorA:'#ffcc9e', floorB:'#ffb27d', speck:'#f08a4b', wall:'#8d6e63', wallTop:'#d7ccc8', wallEdge:'#4e342e', crate:'#aed581', crateEdge:'#558b2f', decor:'#ffd93b' },
+];
+function tileHash(x, y) { let h = (x * 374761393 + y * 668265263) ^ (level * 974634); h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967295; }
+
 function drawMap() {
-  ctx.fillStyle = '#06131d';
+  const theme = THEMES[Math.floor((level - 1) / 5) % THEMES.length];
+  const now = performance.now();
+  ctx.fillStyle = theme.floorA;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   for (let y = 0; y < rows; y++) {
@@ -74,63 +86,86 @@ function drawMap() {
       const tile = map[y][x];
       const px = x * tileSize;
       const py = y * tileSize;
+      const h = tileHash(x, y);
 
-      // Piso azul escuro
-      ctx.fillStyle = '#0a202c';
+      // Piso claro quadriculado
+      ctx.fillStyle = (x + y) % 2 === 0 ? theme.floorA : theme.floorB;
       ctx.fillRect(px, py, tileSize, tileSize);
 
-      // Grade ciano
-      ctx.strokeStyle = 'rgba(36, 153, 181, 0.24)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(px, py, tileSize, tileSize);
-
-      // Linhas decorativas do piso
-      ctx.strokeStyle = 'rgba(39, 202, 224, 0.18)';
-      ctx.beginPath();
-      ctx.moveTo(px + 4, py + 8);
-      ctx.lineTo(px + tileSize - 5, py + 8);
-      ctx.moveTo(px + 8, py + 23);
-      ctx.lineTo(px + tileSize - 10, py + 23);
-      ctx.stroke();
+      if (tile === 0) {
+        // Corredores vivos: pontinhos, tufinhos e flores/brilhos animados
+        ctx.fillStyle = theme.speck;
+        ctx.beginPath();
+        ctx.arc(px + 6 + h * 20, py + 7 + ((h * 37) % 18), 1.6, 0, Math.PI * 2);
+        ctx.arc(px + 24 - h * 14, py + 25 - ((h * 53) % 16), 1.3, 0, Math.PI * 2);
+        ctx.fill();
+        if (h > 0.86) {
+          // florzinha que balança
+          const sway = Math.sin(now / 380 + h * 20) * 1.6;
+          const fx = px + 10 + h * 12, fy = py + 20;
+          ctx.strokeStyle = '#2e7d32'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(fx, fy + 6); ctx.quadraticCurveTo(fx + sway, fy + 2, fx + sway, fy - 2); ctx.stroke();
+          ctx.fillStyle = theme.decor;
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2 + now / 2400;
+            ctx.beginPath(); ctx.arc(fx + sway + Math.cos(a) * 3.2, fy - 4 + Math.sin(a) * 3.2, 2.4, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = '#fff176';
+          ctx.beginPath(); ctx.arc(fx + sway, fy - 4, 2, 0, Math.PI * 2); ctx.fill();
+        } else if (h > 0.72) {
+          // brilho pulsante
+          const tw = 0.35 + 0.3 * Math.sin(now / 300 + h * 40);
+          ctx.save(); ctx.globalAlpha = Math.max(0.12, tw); ctx.fillStyle = '#ffffff';
+          const sx = px + 8 + h * 16, sy = py + 9 + ((h * 71) % 14);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy - 4); ctx.lineTo(sx + 1.4, sy - 1.4); ctx.lineTo(sx + 4, sy); ctx.lineTo(sx + 1.4, sy + 1.4);
+          ctx.lineTo(sx, sy + 4); ctx.lineTo(sx - 1.4, sy + 1.4); ctx.lineTo(sx - 4, sy); ctx.lineTo(sx - 1.4, sy - 1.4);
+          ctx.closePath(); ctx.fill(); ctx.restore();
+        } else if (h < 0.18) {
+          // tufinho de grama/risquinhos
+          ctx.strokeStyle = theme.speck; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+          const gx = px + 9 + h * 60, gy = py + 24;
+          ctx.beginPath();
+          ctx.moveTo(gx, gy); ctx.lineTo(gx - 2, gy - 5);
+          ctx.moveTo(gx + 3, gy); ctx.lineTo(gx + 3, gy - 6);
+          ctx.moveTo(gx + 6, gy); ctx.lineTo(gx + 8, gy - 5);
+          ctx.stroke();
+        }
+      }
 
       if (tile === 1) {
-        // Parede fixa
-        ctx.fillStyle = '#081923';
+        // Bloco sólido arcade com bevel e brilho
+        ctx.fillStyle = theme.wallEdge;
         ctx.fillRect(px, py, tileSize, tileSize);
-
-        ctx.strokeStyle = '#164352';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(px + 2, py + 2, tileSize - 4, tileSize - 4);
-
-        ctx.strokeStyle = 'rgba(37, 197, 218, 0.24)';
-        ctx.lineWidth = 1;
+        ctx.fillStyle = theme.wall;
+        ctx.fillRect(px + 2, py + 2, tileSize - 4, tileSize - 5);
+        ctx.fillStyle = theme.wallTop;
+        ctx.fillRect(px + 2, py + 2, tileSize - 4, 7);
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        ctx.fillRect(px + 4, py + 3, 10, 3);
+        ctx.fillStyle = theme.wallEdge;
         ctx.beginPath();
-        ctx.moveTo(px + 5, py + 11);
-        ctx.lineTo(px + tileSize - 5, py + 11);
-        ctx.moveTo(px + 5, py + 20);
-        ctx.lineTo(px + tileSize - 5, py + 20);
-        ctx.stroke();
+        ctx.arc(px + 7, py + 22, 1.8, 0, Math.PI * 2);
+        ctx.arc(px + tileSize - 7, py + 22, 1.8, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       if (tile === 2) {
-        // Bloco destrutível
+        // Caixote destrutível de madeira clara
         ctx.save();
-        ctx.shadowColor = '#e1a34b';
-        ctx.shadowBlur = 8;
-        ctx.fillStyle = '#29283b';
-        ctx.fillRect(px + 4, py + 4, tileSize - 8, tileSize - 8);
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = '#9d7546';
+        ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 2;
+        ctx.fillStyle = theme.crate;
+        ctx.fillRect(px + 2, py + 2, tileSize - 4, tileSize - 4);
+        ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        ctx.strokeStyle = theme.crateEdge; ctx.lineWidth = 2.4;
+        ctx.strokeRect(px + 3, py + 3, tileSize - 6, tileSize - 6);
         ctx.lineWidth = 2;
-        ctx.strokeRect(px + 4, py + 4, tileSize - 8, tileSize - 8);
-        ctx.strokeStyle = 'rgba(255, 190, 90, 0.5)';
-        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(px + 8, py + 11);
-        ctx.lineTo(px + tileSize - 9, py + 11);
-        ctx.moveTo(px + 8, py + 22);
-        ctx.lineTo(px + 18, py + 22);
+        ctx.moveTo(px + 3, py + 3); ctx.lineTo(px + tileSize - 3, py + tileSize - 3);
+        ctx.moveTo(px + tileSize - 3, py + 3); ctx.lineTo(px + 3, py + tileSize - 3);
         ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.5)';
+        ctx.fillRect(px + 4, py + 4, tileSize - 8, 4);
         ctx.restore();
       }
     }
@@ -138,20 +173,20 @@ function drawMap() {
 }
 
 function drawHud() {
-  ctx.fillStyle = 'rgba(2, 9, 15, 0.9)';
+  ctx.fillStyle = 'rgba(255, 248, 225, 0.95)';
   ctx.fillRect(0, 0, canvas.width, 34);
 
   ctx.font = 'bold 14px monospace';
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#7eeaff';
+  ctx.fillStyle = '#c62828';
   ctx.fillText(`FASE ${String(level).padStart(2,'0')}`, 10, 22);
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffc85a';
+  ctx.fillStyle = '#6d3b00';
   ctx.fillText(`PTS ${String(getScore()).padStart(5,'0')}`, canvas.width / 2, 22);
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#ff4eaa';
-  ctx.fillText(`VIDAS ${player.lives}`, canvas.width - 10, 22);
+  ctx.fillStyle = '#ad1457';
+  ctx.fillText(`VIDAS ${'❤'.repeat(Math.max(0, player.lives))} ` + ` ${player.lives}`, canvas.width - 10, 22);
 }
 
 function showEndScreen(title, color, subtitle) {
@@ -159,13 +194,13 @@ function showEndScreen(title, color, subtitle) {
   const button = document.getElementById('restartButton');
   button.hidden = false;
   button.textContent = title.includes('COMPLETA') ? 'JOGAR DO INÍCIO' : (title.includes('CONCLUÍDA') ? (level >= MAX_LEVEL ? 'VER FINAL' : 'PRÓXIMA FASE') : 'TENTAR DE NOVO');
-  ctx.fillStyle = 'rgba(1, 6, 10, 0.84)';
+  ctx.fillStyle = 'rgba(74, 36, 0, 0.78)';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.textAlign = 'center';
   ctx.fillStyle = color;
   ctx.font = 'bold 28px monospace';
   ctx.fillText(title, canvas.width / 2, canvas.height / 2);
-  ctx.fillStyle = '#d5f8ff';
+  ctx.fillStyle = '#fff8e1';
   ctx.font = '13px monospace';
   ctx.fillText(subtitle, canvas.width / 2, canvas.height / 2 + 32);
   ctx.textAlign = 'left';
@@ -198,10 +233,10 @@ function gameLoop(timestamp) {
   if (enemies.length === 0 && !player.isDead && !finished) {
     if (!scoreSaved) { saveProgress({score:getScore(),completedLevel:level}); scoreSaved=true; }
     const finalCampaign = level >= MAX_LEVEL;
-    showEndScreen(finalCampaign ? 'CAMPANHA COMPLETA!' : `FASE ${level} CONCLUÍDA`, '#48f5dc', `PONTOS ${getScore()} • REC ${loadProgress().bestScore}`);
+    showEndScreen(finalCampaign ? 'CAMPANHA COMPLETA!' : `FASE ${level} CONCLUÍDA`, '#a8e063', `PONTOS ${getScore()} • REC ${loadProgress().bestScore}`);
   } else if (player.isDead && !finished) {
     if (!scoreSaved) { saveProgress({score:getScore(),gameEnded:true}); scoreSaved=true; }
-    showEndScreen('GAME OVER', '#ff4eaa', `PONTOS ${getScore()} • REC ${loadProgress().bestScore}`);
+    showEndScreen('GAME OVER', '#ff8fab', `PONTOS ${getScore()} • REC ${loadProgress().bestScore}`);
   }
 
   if (!finished) requestAnimationFrame(gameLoop);

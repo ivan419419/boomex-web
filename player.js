@@ -17,7 +17,7 @@ function keydown(e){const dir=directions[e.key.toLowerCase()];if(!dir||player.is
 function keyup(e){const dir=directions[e.key.toLowerCase()];if(!dir)return;const i=held.indexOf(dir);if(i>=0)held.splice(i,1);refreshDirection();}
 function clearInput(){held.length=0;touchId=null;touchDirection=0;buttonDirection=0;refreshDirection();}
 export function setButtonDirection(direction){buttonDirection=direction;refreshDirection();}
-function drawDog(ctx,dt){const angle={1:3,2:1,3:2,4:0};const row=angle[facingDirection]??0;animationClock+=dt;const frame=player.isMoving?Math.floor(animationClock/120)%4:0;const sx=frame*64,sy=row*64;
+function drawDog(ctx,dt){if(ctx.beginPath&&ctx.ellipse){ctx.save();ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(player.x,player.y+13,11,4,0,0,Math.PI*2);ctx.fill();ctx.restore();}const angle={1:3,2:1,3:2,4:0};const row=angle[facingDirection]??0;animationClock+=dt;const frame=player.isMoving?Math.floor(animationClock/120)%4:0;const sx=frame*64,sy=row*64;
  if(spriteReady){ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite,sx,sy,64,64,player.x-16,player.y-16,32,32);ctx.restore();}else{ctx.save();ctx.fillStyle='#fff1d8';ctx.strokeStyle='#183447';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(player.x,player.y,11,9,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#70462f';ctx.beginPath();ctx.ellipse(player.x-6,player.y-8,4,6,-.5,0,Math.PI*2);ctx.ellipse(player.x+6,player.y-8,4,6,.5,0,Math.PI*2);ctx.fill();ctx.restore();}
 }
 export function updatePlayer(dt=16.667){const ctx=document.getElementById('gameCanvas').getContext('2d');invulnerable=Math.max(0,invulnerable-dt);if(player.isDead)return;if(player.isMoving)move(dt);if(invulnerable>0&&Math.floor(invulnerable/100)%2===0)return;drawDog(ctx,dt);}
