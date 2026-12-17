@@ -1,4 +1,4 @@
-import { player, updatePlayer, initPlayer, takeDamage, resetPlayer, setButtonDirection } from './player.js';
+import { player, updatePlayer, initPlayer, takeDamage, resetPlayer } from './player.js';
 import { updateBombs, drawBombs, drawExplosions, placeBomb, resetBombs, getScore, resetScore } from './bomb.js';
 import { Enemy } from './enemy.js';
 import { generateMaze } from './maze.js';
@@ -9,29 +9,11 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const telegram = window.Telegram?.WebApp;
 if (telegram) { telegram.ready(); telegram.expand(); }
-let activePointer = null;
-document.querySelectorAll('[data-direction]').forEach(button => {
-  button.addEventListener('pointerdown', event => {
-    if (activePointer !== null) return;
-    event.preventDefault(); activePointer = event.pointerId;
-    button.setPointerCapture(event.pointerId);
-    setButtonDirection(Number(button.dataset.direction));
-  });
-  const release = event => {
-    if (event.pointerId !== activePointer) return;
-    activePointer = null; setButtonDirection(0);
-  };
-  button.addEventListener('pointerup', release);
-  button.addEventListener('pointercancel', release);
-  button.addEventListener('lostpointercapture', release);
-});
-window.addEventListener('blur', () => { activePointer = null; setButtonDirection(0); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) {activePointer = null; setButtonDirection(0);} });
 
 
 export const tileSize = 32;
 export const columns = 13;
-export const rows = 13;
+export const rows = 21; // arena mais alta: aproveita a tela do celular
 
 canvas.width = columns * tileSize;
 canvas.height = rows * tileSize;
@@ -245,4 +227,5 @@ function init() {
   requestAnimationFrame(gameLoop);
 }
 
+window.BOOMEX = { player };
 init();
